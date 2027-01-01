@@ -196,9 +196,12 @@ request and every tag that starts with `v`. It uses the same compiler and option
 compiler warning fails the build.
 
 Each run keeps the exe as an artifact named after the version, for example `IceBridge-v1.0.0`.
-The run summary shows the SHA-256 of the exe. To make a release, set the version in
-`icebridge.cs`, push a tag with the same name, for example `v1.0.0`, and attach the exe from the
-artifact of that run to the GitHub release. The run fails when the tag and the version differ.
+The run summary shows the SHA-256 of the exe.
+
+To make a release, set the version in `icebridge.cs` and push a tag with the same name, for
+example `v1.0.0`. The run fails when the tag and the version differ. Otherwise it attaches
+`IceBridge.exe` to the GitHub release of that tag. When there is no release yet, it creates a draft
+with generated notes, which you edit and publish.
 
 ### How it works
 

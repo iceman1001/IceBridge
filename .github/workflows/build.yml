@@ -47,3 +47,28 @@ jobs:
           name: IceBridge-${{ steps.version.outputs.version }}
           path: IceBridge.exe
           if-no-files-found: error
+
+  # tag builds only: attach the exe to the GitHub release of the tag
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: IceBridge-${{ github.ref_name }}
+
+      # a release made on the web before this run keeps its title and notes
+      - name: Attach IceBridge.exe
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" IceBridge.exe --clobber
+          else
+            gh release create "$TAG" IceBridge.exe --verify-tag --draft --title "IceBridge $TAG" --generate-notes
+          fi
