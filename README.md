@@ -25,6 +25,9 @@ Start `IceBridge.exe`. Windows asks for administrator rights once, because `usbi
 
 Only one IceBridge runs at a time.
 
+The version, for example `v1.0.0`, is in the window title and on the first line of the log.
+`IceBridge.exe --version` prints it without opening a window.
+
 ## The window
 
 ### USB devices
@@ -178,6 +181,12 @@ settings file instead.
 
 `IceBridge-test.exe --dump` prints the device list as IceBridge shows it, and the USB devices
 that WSL sees, without opening a window.
+
+### Version
+
+The version is the `AssemblyVersion` line near the top of `icebridge.cs`. Change the first three
+numbers for a release. The title, the log, `--version` and the file properties of the exe all
+take it from there.
 
 ### How it works
 

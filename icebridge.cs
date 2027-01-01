@@ -32,6 +32,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("IceBridge")]
 [assembly: AssemblyProduct("IceBridge")]
+// the version of IceBridge, shown as v1.0.0. The fourth number stays 0
 [assembly: AssemblyVersion("1.0.0.0")]
 
 namespace IceBridge {
@@ -429,8 +430,10 @@ namespace IceBridge {
         DateTime nextWslView = DateTime.MinValue, attachedChanged = DateTime.MinValue;
         string lastAttached = "";
 
+        public static readonly string AppVersion = "v" + Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
+
         public MainForm() {
-            Text = "IceBridge";
+            Text = "IceBridge " + AppVersion;
             Font = SystemFonts.MessageBoxFont;
             BackColor = ColForm;
             ForeColor = ColText;
@@ -819,6 +822,7 @@ namespace IceBridge {
         // ---- startup ----
 
         async Task StartAsync() {
+            Log("IceBridge " + AppVersion);
             if (usbipd == null) {
                 Log("usbipd.exe not found. Install usbipd-win (winget install usbipd) and start again.");
                 return;
@@ -1649,6 +1653,11 @@ namespace IceBridge {
         static int Main(string[] args) {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+
+            if (args.Length > 0 && args[0] == "--version") {
+                Console.Out.WriteLine("IceBridge " + MainForm.AppVersion);
+                return 0;
+            }
 
             // --dump: print the device list as the drop-down would show it, no window
             if (args.Length > 0 && args[0] == "--dump") {
