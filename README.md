@@ -9,6 +9,8 @@ you want when a device re-enumerates often, for example while flashing firmware.
 
 IceBridge is one exe with no installer and no dependencies beyond Windows itself.
 
+![The IceBridge window: the USB device list on the left, the device buttons, options and log on the right](docs/screenshot.png)
+
 ## Requirements
 
 - Windows 10 or 11, 64-bit. The .NET Framework 4.8 that IceBridge uses is part of Windows.
@@ -128,6 +130,7 @@ Delete the file to start fresh.
 | `app.manifest` | Requests administrator rights and declares DPI awareness. |
 | `logo.ico` | Icon of the exe and the window. |
 | `build.sh` | Build script for WSL. |
+| `docs/screenshot.png` | Screenshot used in this README. |
 | `LICENSE` | GNU General Public License, version 3. |
 | `AGENTS.md` | Rules for pull requests, for people and AI coding agents. |
 
@@ -168,6 +171,9 @@ first.
   attaching work without them. Bind and unbind fail.
 - It never acts on devices by itself: auto mode and its recycling are off. It reads the same
   settings file as the real build, and must not disturb devices on its own.
+
+Set the environment variable `ICEBRIDGE_SETTINGS` to a file path to run either build with its own
+settings file instead.
 
 `IceBridge-test.exe --dump` prints the device list as IceBridge shows it, and the USB devices
 that WSL sees, without opening a window.

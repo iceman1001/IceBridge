@@ -1573,6 +1573,9 @@ namespace IceBridge {
         // ---- settings ----
 
         static string SettingsPath() {
+            // lets a test run use its own settings file
+            string over = Environment.GetEnvironmentVariable("ICEBRIDGE_SETTINGS");
+            if (!string.IsNullOrEmpty(over)) return over;
             string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "IceBridge");
             return Path.Combine(dir, "settings.txt");
         }
