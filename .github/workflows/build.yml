@@ -1,0 +1,49 @@
+name: Build
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # the compiler that is part of Windows, as in README.md. Warnings fail the build
+      - name: Compile
+        shell: pwsh
+        run: |
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $csc /nologo /target:winexe /optimize+ /warnaserror+ `
+            /win32manifest:app.manifest /win32icon:logo.ico /resource:logo.ico,logo.ico `
+            /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll `
+            /r:System.Management.dll /r:Microsoft.CSharp.dll /out:IceBridge.exe icebridge.cs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # --version opens no window and runs no usbipd command
+      - name: Read the version
+        id: version
+        shell: pwsh
+        run: |
+          $line = (.\IceBridge.exe --version | Out-String).Trim()
+          if ($line -notmatch '^IceBridge (v\d+\.\d+\.\d+)$') { throw "unexpected --version output: '$line'" }
+          $version = $Matches[1]
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne $version) {
+            throw "tag $env:GITHUB_REF_NAME does not match the AssemblyVersion in icebridge.cs, $version"
+          }
+          $hash = (Get-FileHash IceBridge.exe -Algorithm SHA256).Hash.ToLower()
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "IceBridge $version`n`nSHA-256 of IceBridge.exe: ``$hash``" >> $env:GITHUB_STEP_SUMMARY
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: IceBridge-${{ steps.version.outputs.version }}
+          path: IceBridge.exe
+          if-no-files-found: error

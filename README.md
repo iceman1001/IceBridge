@@ -134,6 +134,7 @@ Delete the file to start fresh.
 | `app.manifest` | Requests administrator rights and declares DPI awareness. |
 | `logo.ico` | Icon of the exe and the window. |
 | `build.sh` | Build script for WSL. |
+| `.github/workflows/build.yml` | GitHub Actions build, see [Continuous build](#continuous-build). |
 | `docs/screenshot.png` | Screenshot used in this README. |
 | `LICENSE` | GNU General Public License, version 3. |
 | `AGENTS.md` | Rules for pull requests, for people and AI coding agents. |
@@ -187,6 +188,17 @@ that WSL sees, without opening a window.
 The version is the `AssemblyVersion` line near the top of `icebridge.cs`. Change the first three
 numbers for a release. The title, the log, `--version` and the file properties of the exe all
 take it from there.
+
+### Continuous build
+
+GitHub Actions compiles `IceBridge.exe` on a Windows runner for every push to `master`, every pull
+request and every tag that starts with `v`. It uses the same compiler and options as above, and a
+compiler warning fails the build.
+
+Each run keeps the exe as an artifact named after the version, for example `IceBridge-v1.0.0`.
+The run summary shows the SHA-256 of the exe. To make a release, set the version in
+`icebridge.cs`, push a tag with the same name, for example `v1.0.0`, and attach the exe from the
+artifact of that run to the GitHub release. The run fails when the tag and the version differ.
 
 ### How it works
 
