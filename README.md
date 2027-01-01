@@ -29,7 +29,8 @@ Only one IceBridge runs at a time.
 
 ### USB devices
 
-The list on the left shows every USB device usbipd knows about and refreshes every 2 seconds.
+The list on the left shows every USB device usbipd knows about. It refreshes every 2 seconds, and
+at once when Windows reports that a device was plugged in or removed.
 
 | Column | Content |
 | --- | --- |

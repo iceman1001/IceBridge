@@ -213,6 +213,16 @@ namespace IceBridge {
             } catch { }
         }
 
+        // WM_DEVICECHANGE with DBT_DEVNODES_CHANGED: Windows added or removed a device.
+        // One plug sends a burst, devTimer waits until it is over
+        protected override void WndProc(ref Message m) {
+            base.WndProc(ref m);
+            if (m.Msg == 0x0219 && m.WParam.ToInt64() == 0x0007 && timer.Enabled) {
+                devTimer.Stop();
+                devTimer.Start();
+            }
+        }
+
         static System.Drawing.Drawing2D.GraphicsPath RoundPath(RectangleF r, float d) {
             System.Drawing.Drawing2D.GraphicsPath path = new System.Drawing.Drawing2D.GraphicsPath();
             d = Math.Max(1F, Math.Min(d, Math.Min(r.Width, r.Height)));
@@ -391,6 +401,7 @@ namespace IceBridge {
         RichTextBox txtLog = new RichTextBox();
         ToolTip tip = new ToolTip();
         System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
+        System.Windows.Forms.Timer devTimer = new System.Windows.Forms.Timer();
 
         string usbipd;
         List<Dev> devs = new List<Dev>();
@@ -647,6 +658,13 @@ namespace IceBridge {
 
             timer.Interval = 2000;
             timer.Tick += async delegate { await RefreshAsync(false); };
+            devTimer.Interval = 300;
+            devTimer.Tick += async delegate {
+                // a refresh that is already running may have read the old state, try again after it
+                if (refreshing) return;
+                devTimer.Stop();
+                await RefreshAsync(false);
+            };
             Load += async delegate {
                 try {
                     split.Panel1MinSize = Px(200);
