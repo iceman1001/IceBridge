@@ -139,6 +139,7 @@ Delete the file to start fresh.
 | `docs/screenshot.png` | Screenshot used in this README. |
 | `LICENSE` | GNU General Public License, version 3. |
 | `AGENTS.md` | Rules for pull requests, for people and AI coding agents. |
+| `CHANGELOG.md` | Notable changes per release. |
 
 ### Build
 

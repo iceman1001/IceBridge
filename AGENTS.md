@@ -66,6 +66,9 @@ from Windows. A device may be in the middle of a firmware flash.
 - One change per pull request. Split when a reviewer asks.
 - Do not commit `IceBridge.exe` or `IceBridge-test.exe`.
 - Update `README.md` when behaviour, buttons, options or the build change.
+- Add a line to `CHANGELOG.md` under `[unreleased]` for a change a user or builder notices:
+  `- Fixed <thing> - <what is different now> (@yourname)`, with `Added`, `Changed`, `Fixed` or
+  `Removed` first.
 - Structure the description in these sections:
   - **Problem:** what is wrong or missing today, with a concrete symptom or log excerpt.
   - **Change:** what you did and why this approach.
@@ -83,6 +86,7 @@ from Windows. A device may be in the middle of a firmware flash.
 - [ ] New buttons and options have hover help
 - [ ] Automatic actions honour testBuild and stay conservative
 - [ ] README.md updated if behaviour or the build changed
+- [ ] CHANGELOG.md line added under [unreleased]
 - [ ] Testing section says what was and was not run on real devices
 ```
 
