@@ -205,6 +205,18 @@ namespace IceBridge {
         [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)]
         static extern int SetWindowTheme(IntPtr hwnd, string app, string idList);
 
+        [DllImport("user32.dll")]
+        static extern IntPtr SendMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam);
+
+        [DllImport("user32.dll")]
+        static extern IntPtr SendMessage(IntPtr hwnd, int msg, IntPtr wParam, ref HeaderHit lParam);
+
+        // HDHITTESTINFO
+        [StructLayout(LayoutKind.Sequential)]
+        struct HeaderHit {
+            public int X, Y, Flags, Item;
+        }
+
         // dark title bar, 20 on current Windows, 19 on early Windows 10 builds
         protected override void OnHandleCreated(EventArgs e) {
             base.OnHandleCreated(e);
@@ -382,6 +394,7 @@ namespace IceBridge {
         static readonly Color ColHead = Color.FromArgb(0x33, 0x33, 0x37);
 
         ListView lvDev = new ListView();
+        HeaderHook headerHook;
         SplitContainer split = new SplitContainer();
         ComboBox cmbDistro = new ComboBox();
         DarkButton btnRefresh = new DarkButton();
@@ -474,6 +487,9 @@ namespace IceBridge {
             } catch { }
             lvDev.SelectedIndexChanged += delegate { OnSelectionChanged(true); };
             lvDev.Resize += delegate { FitColumns(); };
+            headerHook = new HeaderHook(this);
+            // LVM_GETHEADER
+            lvDev.HandleCreated += delegate { headerHook.AssignHandle(SendMessage(lvDev.Handle, 0x101F, IntPtr.Zero, IntPtr.Zero)); };
             SetupButton(btnRefresh, "\uE72C", "Refresh\nRead the device list again now.\nIt also refreshes by itself every 2 seconds.");
             btnRefresh.Click += async delegate { await RefreshAsync(true); };
 
@@ -690,6 +706,46 @@ namespace IceBridge {
             if (lvDev.Columns.Count < 6) return;
             int w = lvDev.ClientSize.Width - lvDev.Columns[0].Width - lvDev.Columns[1].Width - lvDev.Columns[2].Width - lvDev.Columns[4].Width - lvDev.Columns[5].Width;
             lvDev.Columns[3].Width = Math.Max(w, Px(90));
+        }
+
+        // double click on a column divider, done here: the native auto size ignores the header text and the cell padding
+        class HeaderHook : NativeWindow {
+            readonly MainForm form;
+
+            public HeaderHook(MainForm f) {
+                form = f;
+            }
+
+            protected override void WndProc(ref Message m) {
+                // WM_LBUTTONDBLCLK
+                if (m.Msg == 0x0203) {
+                    HeaderHit hit = new HeaderHit();
+                    hit.X = (short)(m.LParam.ToInt64() & 0xFFFF);
+                    hit.Y = (short)((m.LParam.ToInt64() >> 16) & 0xFFFF);
+                    // HDM_HITTEST, HHT_ONDIVIDER or HHT_ONDIVOPEN
+                    SendMessage(Handle, 0x1206, IntPtr.Zero, ref hit);
+                    if ((hit.Flags & 0x0C) != 0 && hit.Item >= 0) {
+                        form.FitColumn(hit.Item);
+                        return;
+                    }
+                }
+                base.WndProc(ref m);
+            }
+        }
+
+        // widest of header and cells, then the Device column takes what is left
+        void FitColumn(int c) {
+            if (c >= lvDev.Columns.Count) return;
+            const TextFormatFlags flags = TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
+            int w = TextRenderer.MeasureText(lvDev.Columns[c].Text, lvDev.Font, Size.Empty, flags).Width;
+            foreach (ListViewItem it in lvDev.Items) {
+                if (c < it.SubItems.Count) w = Math.Max(w, TextRenderer.MeasureText(it.SubItems[c].Text, lvDev.Font, Size.Empty, flags).Width);
+            }
+            w += Px(10);
+            if (c != 3) lvDev.Columns[c].Width = w;
+            FitColumns();
+            // the Device column fills the list, it only grows past that for a long name
+            if (c == 3 && w > lvDev.Columns[3].Width) lvDev.Columns[3].Width = w;
         }
 
         int Px(int v) {
