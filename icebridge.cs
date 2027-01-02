@@ -33,7 +33,7 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("IceBridge")]
 [assembly: AssemblyProduct("IceBridge")]
 // the version of IceBridge, shown as v1.0.0. The fourth number stays 0
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
 
 namespace IceBridge {
 
