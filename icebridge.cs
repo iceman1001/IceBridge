@@ -399,7 +399,7 @@ namespace IceBridge {
         CheckBox chkShowDisc = new CheckBox();
         CheckBox chkWrap = new CheckBox();
         CheckBox chkTime = new CheckBox();
-        ContextMenuStrip devMenu = new ContextMenuStrip();
+        HoverMenu devMenu = new HoverMenu();
         ToolStripMenuItem menuAuto = new ToolStripMenuItem();
         RichTextBox txtLog = new RichTextBox();
         ToolTip tip = new ToolTip();
@@ -824,7 +824,7 @@ namespace IceBridge {
                 UpdateMenu();
             };
             // the menu takes the mouse, so it shows the hover help of the button or option itself
-            devMenu.MouseMove += delegate(object s, MouseEventArgs e) {
+            devMenu.HoverMove += delegate(object s, MouseEventArgs e) {
                 ToolStripItem it = devMenu.GetItemAt(e.Location);
                 Control c = it != null ? it.Tag as Control : null;
                 if (c == tipFor) return;
@@ -867,6 +867,16 @@ namespace IceBridge {
                 if (c != null) it.Enabled = c.Enabled;
             }
             menuAuto.Checked = chkAuto.Checked;
+        }
+
+        // ToolStrip raises MouseMove only away from its items, this sees every move
+        class HoverMenu : ContextMenuStrip {
+            public event MouseEventHandler HoverMove;
+
+            protected override void OnMouseMove(MouseEventArgs e) {
+                base.OnMouseMove(e);
+                if (HoverMove != null) HoverMove(this, e);
+            }
         }
 
         // dark menu in the look of the hover help
