@@ -50,7 +50,8 @@ list again at once.
 
 ### Device
 
-The buttons act on the selected device. Hover over a button to see what it does.
+The buttons act on the selected device. Hover over a button to see what it does. Right-click a
+device in the list for a menu with the same actions and **Auto keep attached**.
 
 | Button | What it does | usbipd commands |
 | --- | --- | --- |
@@ -215,7 +216,7 @@ with generated notes, which you edit and publish.
   under `/sys/bus/usb/devices`, the `vhci_hcd` status table, which maps each WSL-side device to
   its usbipd bus id, and the tty names of those devices.
 - The window is plain WinForms. The dark look is drawn by the program: buttons, check boxes,
-  group boxes, list rows and hover help are owner drawn.
+  group boxes, list rows, the device menu and hover help are owner drawn.
 
 ## License
 

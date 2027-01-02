@@ -399,6 +399,8 @@ namespace IceBridge {
         CheckBox chkShowDisc = new CheckBox();
         CheckBox chkWrap = new CheckBox();
         CheckBox chkTime = new CheckBox();
+        ContextMenuStrip devMenu = new ContextMenuStrip();
+        ToolStripMenuItem menuAuto = new ToolStripMenuItem();
         RichTextBox txtLog = new RichTextBox();
         ToolTip tip = new ToolTip();
         System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
@@ -509,6 +511,7 @@ namespace IceBridge {
             SetupCheck(chkForce, "Force bind", "Force bind\nBind with --force. Needed when a Windows driver or USB filter\nwill not let go of the device.\nIceBridge also does this by itself when usbipd says it is required.");
             SetupCheck(chkShowDisc, "Show unplugged", "Show unplugged\nAlso list devices that are shared but not plugged in,\nso an old share can be removed with Unbind.");
             chkAuto.CheckedChanged += delegate { OnAutoChanged(); };
+            SetupDeviceMenu();
             chkForce.CheckedChanged += delegate { if (!loading) SaveSettings(); };
             SetupCheck(chkWrap, "Wrap text", "Wrap text\nBreak long log lines at the window edge\ninstead of scrolling sideways.");
             chkWrap.CheckedChanged += delegate {
@@ -783,6 +786,133 @@ namespace IceBridge {
                 tipFor = null;
                 tip.Hide(panel);
             };
+        }
+
+        // ---- device list menu ----
+
+        // right click on a row: the Device buttons and Auto keep attached
+        void SetupDeviceMenu() {
+            devMenu.Renderer = new DarkMenuRenderer(this);
+            devMenu.Font = Font;
+            devMenu.BackColor = ColHead;
+            devMenu.ForeColor = ColText;
+            devMenu.ShowItemToolTips = false;
+            devMenu.ImageScalingSize = new Size(Px(16), Px(16));
+            AddMenuItem(btnAttach, DoAttach);
+            AddMenuItem(btnDetach, DoDetach);
+            AddMenuItem(btnReattach, DoReattach);
+            AddMenuSeparator();
+            AddMenuItem(btnBind, DoBind);
+            AddMenuItem(btnUnbind, DoUnbind);
+            AddMenuItem(btnFree, DoFree);
+            AddMenuItem(btnRecycle, DoRecycle);
+            AddMenuSeparator();
+            menuAuto.Text = chkAuto.Text;
+            menuAuto.Tag = chkAuto;
+            menuAuto.Padding = new Padding(0, Px(2), 0, Px(2));
+            menuAuto.Click += delegate { if (chkAuto.Enabled) chkAuto.Checked = !chkAuto.Checked; };
+            devMenu.Items.Add(menuAuto);
+
+            devMenu.Opening += delegate(object s, System.ComponentModel.CancelEventArgs e) {
+                // only for the selected row under the mouse, not for empty space or the header
+                Point p = lvDev.PointToClient(Cursor.Position);
+                ListViewItem hit = lvDev.HitTest(p).Item;
+                if (Selected() == null || (lvDev.ClientRectangle.Contains(p) && (hit == null || !hit.Selected))) {
+                    e.Cancel = true;
+                    return;
+                }
+                UpdateMenu();
+            };
+            // the menu takes the mouse, so it shows the hover help of the button or option itself
+            devMenu.MouseMove += delegate(object s, MouseEventArgs e) {
+                ToolStripItem it = devMenu.GetItemAt(e.Location);
+                Control c = it != null ? it.Tag as Control : null;
+                if (c == tipFor) return;
+                HideMenuTip();
+                if (c == null) return;
+                tipFor = c;
+                tip.Show(tip.GetToolTip(c), devMenu, devMenu.Width + Px(4), it.Bounds.Top, 30000);
+            };
+            devMenu.MouseLeave += delegate { HideMenuTip(); };
+            devMenu.Closed += delegate { HideMenuTip(); };
+            lvDev.ContextMenuStrip = devMenu;
+        }
+
+        void AddMenuItem(DarkButton b, Func<Task> action) {
+            ToolStripMenuItem it = new ToolStripMenuItem(b.Text);
+            it.Tag = b;
+            it.Padding = new Padding(0, Px(2), 0, Px(2));
+            // the device may have changed while the menu was open
+            it.Click += async delegate { if (b.Enabled) await action(); };
+            devMenu.Items.Add(it);
+        }
+
+        void AddMenuSeparator() {
+            ToolStripSeparator sep = new ToolStripSeparator();
+            sep.AutoSize = false;
+            sep.Height = Px(7);
+            devMenu.Items.Add(sep);
+        }
+
+        void HideMenuTip() {
+            if (tipFor == null) return;
+            tipFor = null;
+            tip.Hide(devMenu);
+        }
+
+        // greyed out exactly when the matching button or check box is
+        void UpdateMenu() {
+            foreach (ToolStripItem it in devMenu.Items) {
+                Control c = it.Tag as Control;
+                if (c != null) it.Enabled = c.Enabled;
+            }
+            menuAuto.Checked = chkAuto.Checked;
+        }
+
+        // dark menu in the look of the hover help
+        class DarkMenuRenderer : ToolStripRenderer {
+            readonly MainForm form;
+
+            public DarkMenuRenderer(MainForm f) {
+                form = f;
+            }
+
+            protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e) {
+                using (SolidBrush b = new SolidBrush(ColHead)) e.Graphics.FillRectangle(b, e.AffectedBounds);
+            }
+
+            protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e) {
+                using (Pen pen = new Pen(ColBtnBorder)) e.Graphics.DrawRectangle(pen, 0, 0, e.ToolStrip.Width - 1, e.ToolStrip.Height - 1);
+            }
+
+            protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e) {
+                if (!e.Item.Selected || !e.Item.Enabled) return;
+                Rectangle r = new Rectangle(form.Px(2), 0, e.Item.Width - form.Px(4), e.Item.Height);
+                using (SolidBrush b = new SolidBrush(ColBtnHot)) e.Graphics.FillRectangle(b, r);
+            }
+
+            protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e) {
+                TextRenderer.DrawText(e.Graphics, e.Text, e.TextFont, e.TextRectangle, e.Item.Enabled ? ColText : ColBtnBorder, e.TextFormat);
+            }
+
+            protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e) {
+                int y = e.Item.Height / 2;
+                using (Pen pen = new Pen(ColBtnBorder)) e.Graphics.DrawLine(pen, form.Px(4), y, e.Item.Width - form.Px(4), y);
+            }
+
+            protected override void OnRenderItemCheck(ToolStripItemImageRenderEventArgs e) {
+                Rectangle r = e.ImageRectangle;
+                float u = r.Width / 16F;
+                System.Drawing.Drawing2D.SmoothingMode old = e.Graphics.SmoothingMode;
+                e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                using (Pen pen = new Pen(e.Item.Enabled ? ColText : ColBtnBorder, Math.Max(1.6F, 1.6F * u))) {
+                    e.Graphics.DrawLines(pen, new PointF[] {
+                        new PointF(r.Left + 3 * u, r.Top + 8 * u),
+                        new PointF(r.Left + 6.5F * u, r.Top + 11.5F * u),
+                        new PointF(r.Left + 13 * u, r.Top + 4.5F * u) });
+                }
+                e.Graphics.SmoothingMode = old;
+            }
         }
 
         // the stock check box has no dark look
@@ -1243,6 +1373,7 @@ namespace IceBridge {
             btnRecycle.Enabled = ok && d.Connected;
             chkAuto.Enabled = d != null && d.VidPid.Length > 0;
             btnRefresh.Enabled = usbipd != null;
+            UpdateMenu();
         }
 
         // ---- actions ----
